@@ -1,0 +1,18 @@
+# Qt 编译产物
+build/
+build-*/
+debug/
+release/
+*.o
+*.obj
+Makefile
+Makefile.*
+.qmake.stash
+*.exe
+moc_*.cpp
+moc_*.h
+qrc_*.cpp
+
+# Qt Creator 用户配置（含本机路径，不提交）
+*.pro.user
+*.pro.user.*
