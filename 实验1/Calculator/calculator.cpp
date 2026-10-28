@@ -3,6 +3,8 @@
 
 #include <QPushButton>
 
+#include <cmath>
+
 namespace {
 constexpr int kMaxOperandLength = 16;   // 单个操作数最多允许输入的字符数
 const QString kZero = QStringLiteral("0");
@@ -15,6 +17,7 @@ Calculator::Calculator(QWidget *parent)
     , m_accumulator(0.0)
     , m_pendingOperator(Operator::None)
     , m_waitingForOperand(false)
+    , m_error(false)
 {
     ui->setupUi(this);
 
@@ -43,10 +46,17 @@ void Calculator::onButtonClicked()
 
 void Calculator::pressKey(const QString &key)
 {
+    // 出错状态下只接受“清除”与数字：数字会开始一次新的计算，其余按键忽略
+    const bool isDigit = (key.size() == 1 && key.at(0).isDigit());
+    if (m_error && key != QStringLiteral("C") && !isDigit)
+        return;
+
     if (key == QStringLiteral("C")) {
         inputClear();
     } else if (key == QStringLiteral("⌫")) {
         inputBackspace();
+    } else if (key == QStringLiteral("±")) {
+        inputToggleSign();
     } else if (key == QStringLiteral(".")) {
         inputDot();
     } else if (key == QStringLiteral("=")) {
@@ -59,17 +69,22 @@ void Calculator::pressKey(const QString &key)
         setOperator(Operator::Multiply);
     } else if (key == QStringLiteral("÷")) {
         setOperator(Operator::Divide);
-    } else if (key.size() == 1 && key.at(0).isDigit()) {
+    } else if (isDigit) {
         inputDigit(key);
     }
 }
 
 void Calculator::inputDigit(const QString &digit)
 {
+    if (m_error)
+        resetAll();             // 出错后按数字：清空错误，开始新的计算
+
     if (m_waitingForOperand) {
         // 刚按过运算符或等号：这个数字是新的操作数，直接替换显示
         m_operand = digit;
         m_waitingForOperand = false;
+        if (m_pendingOperator == Operator::None)
+            m_expression.clear();       // 上一轮计算已经结束，清掉旧的表达式提示
         refreshDisplay();
         return;
     }
@@ -98,6 +113,9 @@ void Calculator::inputDot()
 
 void Calculator::inputBackspace()
 {
+    if (m_waitingForOperand)
+        return;     // 显示的是上一个操作数或结果，等待新操作数时不允许退格修改
+
     if (m_operand.size() <= 1) {
         m_operand = kZero;                              // 只剩下一位时退格回到 0
     } else {
@@ -110,21 +128,40 @@ void Calculator::inputBackspace()
 
 void Calculator::inputClear()
 {
-    m_operand = kZero;
-    m_accumulator = 0.0;
-    m_pendingOperator = Operator::None;
-    m_waitingForOperand = false;
-    m_expression.clear();
+    resetAll();
+    refreshDisplay();
+}
+
+void Calculator::inputToggleSign()
+{
+    if (m_waitingForOperand) {
+        // 等待输入新操作数：从 "-0" 开始，接着输入的数字就是负数
+        m_operand = QStringLiteral("-0");
+        m_waitingForOperand = false;
+        refreshDisplay();
+        return;
+    }
+
+    if (m_operand == kZero)
+        return;     // 0 取反仍是 0
+
+    if (m_operand.startsWith(QLatin1Char('-')))
+        m_operand.remove(0, 1);
+    else
+        m_operand.prepend(QLatin1Char('-'));
     refreshDisplay();
 }
 
 void Calculator::setOperator(Operator op)
 {
-    if (m_pendingOperator != Operator::None) {
-        executePending();                   // 连续运算：先把上一次挂起的运算算掉
-    } else {
-        m_accumulator = m_operand.toDouble();   // 第一个操作数：把当前输入存为左操作数
+    if (m_pendingOperator != Operator::None && !m_waitingForOperand) {
+        // 连续运算：先把上一次挂起的运算算掉，结果成为新的左操作数
+        if (!executePending())
+            return;     // 计算出现异常（如除数为 0），不再继续
+    } else if (m_pendingOperator == Operator::None) {
+        m_accumulator = m_operand.toDouble();   // 第一个操作数：当前输入即左操作数
     }
+    // 其余情况：m_waitingForOperand == true 且已有运算符 → 连按运算符，只替换运算符
 
     m_pendingOperator = op;
     m_waitingForOperand = true;
@@ -135,53 +172,117 @@ void Calculator::setOperator(Operator op)
 void Calculator::calculate()
 {
     if (m_pendingOperator == Operator::None) {
-        // 没有待定运算：只回显“x =”
+        // 没有待定运算：只回显“x =”，同时把状态切成“等待新操作数”
         m_expression = m_operand + QStringLiteral(" =");
+        m_waitingForOperand = true;
         refreshDisplay();
         return;
     }
 
-    const QString lhsText = formatNumber(m_accumulator);
-    const QString rhsText = m_operand;
     const Operator op = m_pendingOperator;
-
-    executePending();                       // 左操作数 运算符 右操作数 → 结果
+    const QString lhsText = formatNumber(m_accumulator);
+    // 若右操作数还没有输入（例如 5 + = ），就把左操作数当作右操作数
+    const QString rhsText = m_waitingForOperand ? lhsText : m_operand;
+    if (m_waitingForOperand)
+        m_operand = lhsText;
 
     m_expression = lhsText + operatorText(op) + rhsText + QStringLiteral(" =");
+
+    if (!executePending())
+        return;     // 除数为 0 等：已在 executePending() 内部进入错误状态
+
+    // 计算完成后：数字开始新的计算，运算符则继续用结果参与运算
+    m_pendingOperator = Operator::None;
+    m_waitingForOperand = true;
     refreshDisplay();
 }
 
-void Calculator::executePending()
+bool Calculator::executePending()
 {
-    const double rhs = m_operand.toDouble();    // 第二个操作数
-    double result = m_accumulator;
+    const double lhs = m_accumulator;
+    const double rhs = m_operand.toDouble();
+    double result = 0.0;
 
     switch (m_pendingOperator) {
     case Operator::Add:
-        result = m_accumulator + rhs;
+        result = lhs + rhs;
         break;
     case Operator::Subtract:
-        result = m_accumulator - rhs;
+        result = lhs - rhs;
         break;
     case Operator::Multiply:
-        result = m_accumulator * rhs;
+        result = lhs * rhs;
         break;
     case Operator::Divide:
-        result = m_accumulator / rhs;
+        if (qFuzzyIsNull(rhs)) {
+            enterError(QStringLiteral("除数不能为 0"));    // 除数为 0：明确提示，不产生 inf/nan
+            return false;
+        }
+        result = lhs / rhs;
         break;
     case Operator::None:
-        return;
+        return true;
     }
 
-    m_accumulator = result;                 // 结果成为下一次运算的左操作数
+    if (!std::isfinite(result)) {
+        enterError(QStringLiteral("结果超出范围"));
+        return false;
+    }
+
+    m_accumulator = result;     // 结果成为下一次运算的左操作数
     m_operand = formatNumber(result);
     m_pendingOperator = Operator::None;
+    return true;
+}
+
+void Calculator::resetAll()
+{
+    m_operand = kZero;
+    m_accumulator = 0.0;
+    m_pendingOperator = Operator::None;
+    m_waitingForOperand = false;
+    m_error = false;
+    m_expression.clear();
+    m_errorMessage.clear();
+}
+
+void Calculator::enterError(const QString &message)
+{
+    m_error = true;
+    m_errorMessage = message;
+    m_operand = kZero;
+    m_accumulator = 0.0;
+    m_pendingOperator = Operator::None;
+    m_waitingForOperand = true;
+    refreshDisplay();
 }
 
 void Calculator::refreshDisplay()
 {
-    ui->editDisplay->setText(m_operand);
-    ui->labExpression->setText(m_expression);
+    if (m_error) {
+        ui->editDisplay->setText(m_errorMessage);   // 错误提示占用显示区
+        ui->labExpression->setText(m_expression);   // 表达式提示保留，便于用户定位问题
+    } else {
+        ui->editDisplay->setText(m_operand);
+        ui->labExpression->setText(m_expression);
+    }
+    updateDisplayFont();    // 数字太长时自动缩小字号，避免被显示区截断
+}
+
+void Calculator::updateDisplayFont()
+{
+    const int length = ui->editDisplay->text().length();
+    int pointSize = 26;
+    if (length > 14)
+        pointSize = 15;
+    else if (length > 11)
+        pointSize = 19;
+
+    QFont font = ui->editDisplay->font();
+    if (font.pointSize() != pointSize) {
+        font.setPointSize(pointSize);
+        ui->editDisplay->setFont(font);
+    }
 }
 
 QString Calculator::operatorText(Operator op)
@@ -203,6 +304,8 @@ QString Calculator::operatorText(Operator op)
 
 QString Calculator::formatNumber(double value)
 {
+    if (!std::isfinite(value))
+        return kZero;
     if (qFuzzyIsNull(value))
         return kZero;       // 避免出现 “-0”
     return QString::number(value, 'g', 15);
