@@ -1,6 +1,7 @@
 #include "calculator.h"
 #include "ui_calculator.h"
 
+#include <QKeyEvent>
 #include <QPushButton>
 
 #include <cmath>
@@ -42,6 +43,99 @@ void Calculator::onButtonClicked()
 {
     if (QPushButton *button = qobject_cast<QPushButton *>(sender()))
         pressKey(button->text());
+}
+
+void Calculator::keyPressEvent(QKeyEvent *event)
+{
+    // 带 Ctrl/Alt/Win 的组合键（如 Ctrl+C、Alt+F4）不拦截，交回系统处理
+    if (event->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)) {
+        QWidget::keyPressEvent(event);
+        return;
+    }
+
+    // 1) 先看按键产生的字符：数字和小数点在不同键盘布局下位置不同，
+    //    直接用字符判断最可靠，且主键盘/小键盘自动统一
+    const QString text = event->text();
+    if (text.size() == 1) {
+        const QChar ch = text.at(0);
+        if (ch.isDigit()) {
+            pressKey(QString(ch));
+            event->accept();
+            return;
+        }
+        if (ch == QLatin1Char('.') || ch == QLatin1Char('+') || ch == QLatin1Char('-')
+            || ch == QLatin1Char('*') || ch == QLatin1Char('/') || ch == QLatin1Char('=')) {
+            pressKey(normalizeKey(ch));
+            event->accept();
+            return;
+        }
+        if (ch == QLatin1Char('c') || ch == QLatin1Char('C')) {
+            pressKey(QStringLiteral("C"));      // 字母 C 等同清除键
+            event->accept();
+            return;
+        }
+    }
+
+    // 2) 不产生字符的功能键（回车、退格、Esc 等）按虚拟键码映射
+    QString mapped;
+    switch (event->key()) {
+    case Qt::Key_Plus:
+        mapped = QStringLiteral("+");
+        break;
+    case Qt::Key_Minus:
+        mapped = QStringLiteral("−");
+        break;
+    case Qt::Key_Asterisk:
+        mapped = QStringLiteral("×");
+        break;
+    case Qt::Key_Slash:
+        mapped = QStringLiteral("÷");
+        break;
+    case Qt::Key_Period:
+    case Qt::Key_Comma:
+        mapped = QStringLiteral(".");
+        break;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+    case Qt::Key_Equal:
+        mapped = QStringLiteral("=");
+        break;
+    case Qt::Key_Backspace:
+        mapped = QStringLiteral("⌫");
+        break;
+    case Qt::Key_Escape:
+    case Qt::Key_Delete:
+        mapped = QStringLiteral("C");
+        break;
+    case Qt::Key_F9:
+        mapped = QStringLiteral("±");   // 正负号用 F9，和 Windows 计算器一致
+        break;
+    default:
+        break;
+    }
+
+    if (mapped.isEmpty()) {
+        QWidget::keyPressEvent(event);  // 其它按键不处理，交回基类
+        return;
+    }
+
+    pressKey(mapped);
+    event->accept();
+}
+
+QString Calculator::normalizeKey(QChar ch)
+{
+    // 键盘上的 ASCII 运算符 → 界面按钮上的 Unicode 符号，保证与鼠标输入同一个“键值”
+    switch (ch.unicode()) {
+    case u'-':
+        return QStringLiteral("−");
+    case u'*':
+        return QStringLiteral("×");
+    case u'/':
+        return QStringLiteral("÷");
+    default:
+        return QString(ch);
+    }
 }
 
 void Calculator::pressKey(const QString &key)

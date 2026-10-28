@@ -29,6 +29,10 @@ public:
     explicit Calculator(QWidget *parent = nullptr);
     ~Calculator() override;
 
+protected:
+    // 键盘事件：把按键映射成按钮“键值”后复用 pressKey()，与鼠标输入共用一套逻辑
+    void keyPressEvent(QKeyEvent *event) override;
+
 private slots:
     void onButtonClicked();     // 全部按键共用的槽函数
 
@@ -56,6 +60,7 @@ private:
     // ---- 显示与格式化 -------------------------------------------------
     void refreshDisplay();                  // 刷新显示区与表达式提示
     void updateDisplayFont();               // 按文本长度调整显示区字号，避免被截断
+    static QString normalizeKey(QChar ch);  // 键盘字符 → 按钮符号（如 '-' → '−'）
     static QString operatorText(Operator op);
     static QString formatNumber(double value);
 
