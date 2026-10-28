@@ -76,7 +76,14 @@ void Calculator::keyPressEvent(QKeyEvent *event)
         }
     }
 
-    // 2) 不产生字符的功能键（回车、退格、Esc 等）按虚拟键码映射
+    // 2) 数字键的键值兜底（不依赖 text()，主键盘与小键盘都能识别）
+    if (event->key() >= Qt::Key_0 && event->key() <= Qt::Key_9) {
+        pressKey(QString(QLatin1Char(static_cast<char>('0' + event->key() - Qt::Key_0))));
+        event->accept();
+        return;
+    }
+
+    // 3) 不产生字符的功能键（回车、退格、Esc 等）按虚拟键码映射
     QString mapped;
     switch (event->key()) {
     case Qt::Key_Plus:
