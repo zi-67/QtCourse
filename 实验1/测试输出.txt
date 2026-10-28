@@ -1,0 +1,46 @@
+********* Start testing of CalculatorTest *********
+Config: Using QtTest library 6.7.2, Qt 6.7.2 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 11.2.0), windows 11
+PASS   : CalculatorTest::initTestCase()
+QWARN  : CalculatorTest::testDigitAndDotInput() QFontDatabase: Cannot find font directory D:/Qt/6.7.2/mingw_64/lib/fonts.
+Note that Qt no longer ships fonts. Deploy some (from https://dejavu-fonts.github.io/ for example) or switch to fontconfig.
+QINFO  : CalculatorTest::testDigitAndDotInput() 输入 12.5 -> 显示 12.5
+QINFO  : CalculatorTest::testDigitAndDotInput() 输入 1.2.3 -> 显示 1.23
+PASS   : CalculatorTest::testDigitAndDotInput()
+QINFO  : CalculatorTest::testBackspace() 123 退格 -> 显示 12
+QINFO  : CalculatorTest::testBackspace() 继续退格 -> 显示 0
+QINFO  : CalculatorTest::testBackspace() 12+34 后按一次退格 -> 显示 3（只退当前操作数）
+PASS   : CalculatorTest::testBackspace()
+QINFO  : CalculatorTest::testClear() 清除后 -> 显示 0，表达式为空
+PASS   : CalculatorTest::testClear()
+QINFO  : CalculatorTest::testAdditionAndSubtraction() 键盘 12.5+3= -> 15.5
+QINFO  : CalculatorTest::testAdditionAndSubtraction() 鼠标 12.5-3= -> 9.5
+PASS   : CalculatorTest::testAdditionAndSubtraction()
+QINFO  : CalculatorTest::testMultiplyAndDivide() 键盘 2.5*4= -> 10
+QINFO  : CalculatorTest::testMultiplyAndDivide() 鼠标 10÷4= -> 2.5
+PASS   : CalculatorTest::testMultiplyAndDivide()
+QINFO  : CalculatorTest::testChainedOperations() 5+3+2= -> 显示 10，提示 8 + 2 =
+PASS   : CalculatorTest::testChainedOperations()
+QINFO  : CalculatorTest::testConsecutiveOperators() 5+×3= -> 显示 15（期望 15）
+QINFO  : CalculatorTest::testConsecutiveOperators() 5+×÷2= -> 显示 2.5（期望 2.5）
+PASS   : CalculatorTest::testConsecutiveOperators()
+QINFO  : CalculatorTest::testDivideByZero() 8÷0= -> 显示错误提示(共 7 个字符)
+QINFO  : CalculatorTest::testDivideByZero() 出错后按 5 -> 显示 5（错误状态自动复位）
+QINFO  : CalculatorTest::testDivideByZero() 0÷0= -> 显示错误提示(共 7 个字符)
+PASS   : CalculatorTest::testDivideByZero()
+QINFO  : CalculatorTest::testContinueAfterEquals() 2+3= 后再按 4 -> 显示 4
+PASS   : CalculatorTest::testContinueAfterEquals()
+QINFO  : CalculatorTest::testOperatorAfterEquals() 2+3= 后再 ×2= -> 显示 10
+PASS   : CalculatorTest::testOperatorAfterEquals()
+QINFO  : CalculatorTest::testSignToggle() 2.5×±3= -> 显示 -7.5
+PASS   : CalculatorTest::testSignToggle()
+QINFO  : CalculatorTest::testLeadingZerosAndMaxLength() 输入 0005 -> 显示 5（去掉多余前导 0）
+QINFO  : CalculatorTest::testLeadingZerosAndMaxLength() 连续输入 20 位数字 -> 实际长度 16
+PASS   : CalculatorTest::testLeadingZerosAndMaxLength()
+QINFO  : CalculatorTest::testLongResultDisplay() 10÷3= -> 显示 3.33333333333333（15 位有效数字）
+QINFO  : CalculatorTest::testLongResultDisplay() 0.1+0.2= -> 显示 0.3（无浮点尾数噪声）
+PASS   : CalculatorTest::testLongResultDisplay()
+QINFO  : CalculatorTest::testKeyboardEqualsMouse() 鼠标 12.5*3+7= -> 44.5 ；键盘 12.5*3+7= -> 44.5（一致）
+PASS   : CalculatorTest::testKeyboardEqualsMouse()
+PASS   : CalculatorTest::cleanupTestCase()
+Totals: 16 passed, 0 failed, 0 skipped, 0 blacklisted, 115ms
+********* Finished testing of CalculatorTest *********
