@@ -16,3 +16,9 @@ qrc_*.cpp
 # Qt Creator 用户配置（含本机路径，不提交）
 *.pro.user
 *.pro.user.*
+
+# 运行期数据库与录屏中间帧（体积大，可重新生成）
+*.db
+*.db-journal
+实验3/_frames/
+

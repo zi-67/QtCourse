@@ -1,0 +1,22 @@
+<RCC>
+    <qresource prefix="/">
+        <file>icons/app.png</file>
+        <file>icons/app_64.png</file>
+        <file>icons/patient.png</file>
+        <file>icons/doctor.png</file>
+        <file>icons/dept.png</file>
+        <file>icons/log.png</file>
+        <file>icons/query.png</file>
+        <file>icons/about.png</file>
+        <file>icons/add_dark.png</file>
+        <file>icons/edit_dark.png</file>
+        <file>icons/delete_dark.png</file>
+        <file>icons/search_dark.png</file>
+        <file>icons/reset_dark.png</file>
+        <file>icons/refresh_dark.png</file>
+        <file>icons/exec_dark.png</file>
+        <file>icons/clear_dark.png</file>
+        <file>icons/logout_dark.png</file>
+        <file>icons/database_dark.png</file>
+    </qresource>
+</RCC>
