@@ -112,14 +112,37 @@ QPixmap renderApp()
         const QPixmap dialog = modal->grab();
         if (!dialog.isNull()) {
             QPainter painter(&pixmap);
-            painter.fillRect(pixmap.rect(), QColor(0, 0, 0, 70));
+            painter.fillRect(pixmap.rect(), QColor(0, 0, 0, 26));
             const QPoint topLeft((pixmap.width() - dialog.width()) / 2,
                                  (pixmap.height() - dialog.height()) / 2);
             painter.drawPixmap(topLeft, dialog);
+            painter.setPen(QColor(150, 150, 150));
+            painter.drawRect(QRect(topLeft.x() - 1, topLeft.y() - 1,
+                                   dialog.width() + 1, dialog.height() + 1));
             painter.end();
         }
     }
     return pixmap;
+}
+
+// 点击确认框里的“接受”按钮（中文自定义按钮或标准 Yes/OK）
+void clickAccept(QMessageBox *box)
+{
+    if (!box)
+        return;
+    const QStringList accept = {QStringLiteral("确定"), QStringLiteral("OK"), QStringLiteral("Yes")};
+    for (QAbstractButton *button : box->buttons()) {
+        if (accept.contains(button->text())) {
+            button->click();
+            return;
+        }
+    }
+    for (QAbstractButton *button : box->buttons()) {
+        if (box->buttonRole(button) == QMessageBox::AcceptRole) {
+            button->click();
+            return;
+        }
+    }
 }
 
 void processUi(int ms = 120)
@@ -484,7 +507,7 @@ void buildSteps()
                                    return;
                                }
                                shoot(QStringLiteral("14_delete_confirm.png"));
-                               box->button(QMessageBox::Yes)->click();
+                               clickAccept(box);
                            });
                            trigger("actDeletePatient");
                            processUi(700);

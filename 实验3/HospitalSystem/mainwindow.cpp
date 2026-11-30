@@ -68,6 +68,17 @@ void setUpTableView(QTableView *view)
     view->horizontalHeader()->setStretchLastSection(true);
 }
 
+// 中文“确定/取消”确认框（Qt 默认把 Yes/No 显示成英文）
+bool askConfirm(QWidget *parent, const QString &title, const QString &text)
+{
+    QMessageBox box(QMessageBox::Question, title, text, QMessageBox::NoButton, parent);
+    QPushButton *okButton = box.addButton(QStringLiteral("确定"), QMessageBox::AcceptRole);
+    box.addButton(QStringLiteral("取消"), QMessageBox::RejectRole);
+    box.setDefaultButton(okButton);
+    box.exec();
+    return box.clickedButton() == okButton;
+}
+
 } // namespace
 
 MainWindow::MainWindow(QWidget *parent)
@@ -127,11 +138,7 @@ QWidget *MainWindow::createLoginPage()
     cardLayout->setContentsMargins(40, 34, 40, 26);
     cardLayout->setSpacing(10);
 
-    auto *logo = new QLabel(card);
-    logo->setPixmap(QPixmap(QStringLiteral(":/icons/app_64.png")).scaled(
-        56, 56, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-    logo->setAlignment(Qt::AlignHCenter);
-    cardLayout->addWidget(logo);
+    cardLayout->addSpacing(6);
 
     auto *brand = new QLabel(QStringLiteral("医院诊疗信息管理系统"), card);
     brand->setObjectName(QStringLiteral("brandTitle"));
@@ -237,44 +244,30 @@ QWidget *MainWindow::createShellPage()
     // ---- 左侧导航 ----
     auto *sidebar = new QFrame(page);
     sidebar->setObjectName(QStringLiteral("sidebar"));
-    sidebar->setFixedWidth(218);
+    sidebar->setFixedWidth(160);
 
     auto *sideLayout = new QVBoxLayout(sidebar);
-    sideLayout->setContentsMargins(16, 22, 16, 16);
-    sideLayout->setSpacing(6);
+    sideLayout->setContentsMargins(12, 18, 12, 12);
+    sideLayout->setSpacing(4);
 
     auto *sideTitle = new QLabel(QStringLiteral("医院诊疗系统"), sidebar);
     sideTitle->setObjectName(QStringLiteral("sideTitle"));
     sideLayout->addWidget(sideTitle);
 
-    auto *sideSub = new QLabel(QStringLiteral("HOSPITAL MIS · v1.0"), sidebar);
-    sideSub->setObjectName(QStringLiteral("sideSub"));
-    sideLayout->addWidget(sideSub);
-
-    sideLayout->addSpacing(14);
+    sideLayout->addSpacing(12);
 
     m_nav = new QListWidget(sidebar);
     m_nav->setObjectName(QStringLiteral("nav"));
-    m_nav->setIconSize(QSize(20, 20));
     m_nav->setFocusPolicy(Qt::NoFocus);
 
-    struct NavItem { const char *text; const char *icon; };
-    const NavItem items[] = {
-        {"患者管理", ":/icons/patient.png"},
-        {"医生管理", ":/icons/doctor.png"},
-        {"科室管理", ":/icons/dept.png"},
-        {"操作日志", ":/icons/log.png"},
-        {"数据查询", ":/icons/query.png"},
-        {"关于本系统", ":/icons/about.png"},
-    };
-    for (const auto &item : items) {
-        auto *listItem = new QListWidgetItem(QIcon(QString::fromLatin1(item.icon)),
-                                             QString::fromUtf8(item.text), m_nav);
-        listItem->setSizeHint(QSize(0, 44));
+    const char *items[] = {"患者管理", "医生管理", "科室管理", "操作日志", "数据查询", "关于本系统"};
+    for (const char *text : items) {
+        auto *listItem = new QListWidgetItem(QString::fromUtf8(text), m_nav);
+        listItem->setSizeHint(QSize(0, 36));
     }
     sideLayout->addWidget(m_nav, 1);
 
-    auto *dev = new QLabel(QStringLiteral("开发：刘梓敬\n学号：2024414290421"), sidebar);
+    auto *dev = new QLabel(QStringLiteral("刘梓敬 2024414290421"), sidebar);
     dev->setObjectName(QStringLiteral("sideDev"));
     sideLayout->addWidget(dev);
 
@@ -365,21 +358,21 @@ QWidget *MainWindow::createPatientPage()
     m_searchEdit->setFixedWidth(230);
     m_patientBar->addWidget(m_searchEdit);
 
-    QAction *searchAction = m_patientBar->addAction(QIcon(QStringLiteral(":/icons/search_dark.png")),
+    QAction *searchAction = m_patientBar->addAction(QIcon(),
                                                     QStringLiteral("查询"));
     searchAction->setObjectName(QStringLiteral("actSearchPatient"));
-    QAction *resetAction = m_patientBar->addAction(QIcon(QStringLiteral(":/icons/reset_dark.png")),
+    QAction *resetAction = m_patientBar->addAction(QIcon(),
                                                    QStringLiteral("重置"));
     resetAction->setObjectName(QStringLiteral("actResetPatient"));
     m_patientBar->addSeparator();
 
-    QAction *addAction = m_patientBar->addAction(QIcon(QStringLiteral(":/icons/add_dark.png")),
+    QAction *addAction = m_patientBar->addAction(QIcon(),
                                                  QStringLiteral("新增患者"));
     addAction->setObjectName(QStringLiteral("actAddPatient"));
-    QAction *editAction = m_patientBar->addAction(QIcon(QStringLiteral(":/icons/edit_dark.png")),
+    QAction *editAction = m_patientBar->addAction(QIcon(),
                                                   QStringLiteral("修改"));
     editAction->setObjectName(QStringLiteral("actEditPatient"));
-    QAction *deleteAction = m_patientBar->addAction(QIcon(QStringLiteral(":/icons/delete_dark.png")),
+    QAction *deleteAction = m_patientBar->addAction(QIcon(),
                                                     QStringLiteral("删除"));
     deleteAction->setObjectName(QStringLiteral("actDeletePatient"));
 
@@ -436,13 +429,13 @@ QWidget *MainWindow::createDoctorPage()
     bar->setIconSize(QSize(18, 18));
     bar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
 
-    QAction *addAction = bar->addAction(QIcon(QStringLiteral(":/icons/add_dark.png")),
+    QAction *addAction = bar->addAction(QIcon(),
                                         QStringLiteral("新增医生"));
     addAction->setObjectName(QStringLiteral("actAddDoctor"));
-    QAction *editAction = bar->addAction(QIcon(QStringLiteral(":/icons/edit_dark.png")),
+    QAction *editAction = bar->addAction(QIcon(),
                                          QStringLiteral("修改"));
     editAction->setObjectName(QStringLiteral("actEditDoctor"));
-    QAction *deleteAction = bar->addAction(QIcon(QStringLiteral(":/icons/delete_dark.png")),
+    QAction *deleteAction = bar->addAction(QIcon(),
                                            QStringLiteral("删除"));
     deleteAction->setObjectName(QStringLiteral("actDeleteDoctor"));
     auto *spacer = new QWidget(bar);
@@ -478,13 +471,13 @@ QWidget *MainWindow::createDepartmentPage()
     bar->setIconSize(QSize(18, 18));
     bar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
 
-    QAction *addAction = bar->addAction(QIcon(QStringLiteral(":/icons/add_dark.png")),
+    QAction *addAction = bar->addAction(QIcon(),
                                         QStringLiteral("新增科室"));
     addAction->setObjectName(QStringLiteral("actAddDepartment"));
-    QAction *editAction = bar->addAction(QIcon(QStringLiteral(":/icons/edit_dark.png")),
+    QAction *editAction = bar->addAction(QIcon(),
                                          QStringLiteral("修改"));
     editAction->setObjectName(QStringLiteral("actEditDepartment"));
-    QAction *deleteAction = bar->addAction(QIcon(QStringLiteral(":/icons/delete_dark.png")),
+    QAction *deleteAction = bar->addAction(QIcon(),
                                            QStringLiteral("删除"));
     deleteAction->setObjectName(QStringLiteral("actDeleteDepartment"));
     auto *spacer = new QWidget(bar);
@@ -520,7 +513,7 @@ QWidget *MainWindow::createLogPage()
     bar->setIconSize(QSize(18, 18));
     bar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
 
-    QAction *refreshAction = bar->addAction(QIcon(QStringLiteral(":/icons/refresh_dark.png")),
+    QAction *refreshAction = bar->addAction(QIcon(),
                                             QStringLiteral("刷新"));
     refreshAction->setObjectName(QStringLiteral("actRefreshLogs"));
     auto *spacer = new QWidget(bar);
@@ -1197,12 +1190,9 @@ void MainWindow::deletePatient()
     const QString name = record.value(QStringLiteral("name")).toString();
     const QString card = record.value(QStringLiteral("id_card")).toString();
 
-    const auto answer = QMessageBox::question(
-        this, QStringLiteral("删除确认"),
-        QStringLiteral("确定删除患者“%1”吗？\n身份证号：%2\n\n删除后该记录不可恢复。")
-            .arg(name, card),
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-    if (answer != QMessageBox::Yes)
+    if (!askConfirm(this, QStringLiteral("删除确认"),
+                    QStringLiteral("确定删除患者“%1”吗？\n身份证号：%2\n\n删除后该记录不可恢复。")
+                        .arg(name, card)))
         return;
 
     bool ok = m_patientModel->removeRow(row);
@@ -1400,11 +1390,8 @@ void MainWindow::deleteDoctor()
     const QSqlRecord record = m_doctorModel->record(row);
     const QString name = record.value(QStringLiteral("name")).toString();
     const QString empNo = record.value(QStringLiteral("emp_no")).toString();
-    const auto answer = QMessageBox::question(
-        this, QStringLiteral("删除确认"),
-        QStringLiteral("确定删除医生“%1”（工号 %2）吗？").arg(name, empNo),
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-    if (answer != QMessageBox::Yes)
+    if (!askConfirm(this, QStringLiteral("删除确认"),
+                    QStringLiteral("确定删除医生“%1”（工号 %2）吗？").arg(name, empNo)))
         return;
 
     QSqlQuery query(Database::instance().db());
@@ -1521,10 +1508,8 @@ void MainWindow::deleteDepartment()
         return;
     }
 
-    if (QMessageBox::question(this, QStringLiteral("删除确认"),
-                              QStringLiteral("确定删除科室“%1”吗？").arg(name),
-                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
-        != QMessageBox::Yes)
+    if (!askConfirm(this, QStringLiteral("删除确认"),
+                    QStringLiteral("确定删除科室“%1”吗？").arg(name)))
         return;
 
     QSqlQuery query(Database::instance().db());
@@ -1725,3 +1710,4 @@ bool MainWindow::ensureDatabase()
                          QStringLiteral("当前没有可用的数据库连接，操作已取消。\n%1").arg(m_dbError));
     return false;
 }
+

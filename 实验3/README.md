@@ -19,8 +19,8 @@
 │   ├── doctordialog.h / .cpp        医生录入
 │   ├── departmentdialog.h / .cpp    科室录入
 │   ├── delegates.h / .cpp           性别列下拉代理
-│   ├── apptheme.h                   统一 QSS 与图标工具
-│   ├── resources.qrc + icons/       自绘图标
+│   ├── apptheme.h                   统一 QSS（白底、细边框）
+│   ├── resources.qrc + icons/       程序窗口图标
 │   └── tools/shots/                 截图/录屏/验证驱动（不参与正式程序）
 ├── screenshots/                     27 张运行截图
 ├── 演示数据/验证日志.txt             每步操作后直接查库得到的核对结果
