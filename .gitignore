@@ -22,3 +22,8 @@ qrc_*.cpp
 *.db-journal
 实验3/_frames/
 
+
+# Office 临时锁文件
+~\$*
+实验3/~$*
+

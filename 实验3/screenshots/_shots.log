@@ -1,51 +1,51 @@
-=== 演示开始 2026-11-30 21:27:02 ===
+=== 演示开始 2026-11-30 22:58:53 ===
 步骤 1: ① 启动：登录页（含学号姓名与数据库状态）
-截图: 01_login_page.png (2560x1698)
+截图: 01_login_page.png (2560x1600)
 步骤 2: ② 登录检测：输入不存在的用户名
-截图: 02_login_error_username.png (2560x1698)
+截图: 02_login_error_username.png (2560x1600)
 步骤 3: ③ 登录检测：用户名正确、密码错误
-截图: 03_login_error_password.png (2560x1698)
+截图: 03_login_error_password.png (2560x1600)
 步骤 4: ④ 正确凭据登录：进入患者管理主界面
-截图: 04_patients_main.png (2560x1698)
+截图: 04_patients_main.png (2560x1600)
 [登录后] 患者=12 医生=6 日志=3
 步骤 5: ⑤ 关键字查询：“陈”命中 1 条记录
-截图: 05_search_result.png (2560x1698)
+截图: 05_search_result.png (2560x1600)
 步骤 6: ⑥ 查询无结果：列表清空并给出空状态提示
-截图: 06_search_empty.png (2560x1698)
+截图: 06_search_empty.png (2560x1600)
 步骤 7: ⑦ 新增校验：姓名为空时禁止保存
-截图: 07_add_validation.png (2560x1698)
+截图: 07_add_validation.png (2560x1600)
 步骤 8: ⑧ 新增校验：身份证号与已有患者重复
-截图: 08_add_duplicate.png (2560x1698)
+截图: 08_add_duplicate.png (2560x1600)
 步骤 9: ⑨ 新增成功：表格自动刷新并选中新记录
-截图: 09_add_dialog.png (2560x1698)
-截图: 10_add_success.png (2560x1698)
+截图: 09_add_dialog.png (2560x1600)
+截图: 10_add_success.png (2560x1600)
 [新增后] 患者=13 医生=6 日志=6
 步骤 10: ⑩ 修改患者：身高、体重、手机号
-截图: 11_edit_dialog.png (2560x1698)
-截图: 12_edit_saved.png (2560x1698)
+截图: 11_edit_dialog.png (2560x1600)
+截图: 12_edit_saved.png (2560x1600)
 步骤 11: ⑪ 自定义代理：双击性别单元格弹出下拉框
-截图: 13_sex_delegate.png (2560x1698)
+截图: 13_sex_delegate.png (2560x1600)
 步骤 12: ⑫ 删除确认：弹窗要求二次确认
-截图: 14_delete_confirm.png (2560x1698)
-截图: 15_delete_done.png (2560x1698)
+截图: 14_delete_confirm.png (2560x1600)
+截图: 15_delete_done.png (2560x1600)
 [删除后] 患者=12 医生=6 日志=8
 步骤 13: ⑬ 医生管理：关联模型显示科室名称
-截图: 16_doctors_page.png (2560x1698)
+截图: 16_doctors_page.png (2560x1600)
 步骤 14: ⑭ 新增医生：科室下拉来自 departments 表
-截图: 17_doctor_dialog.png (2560x1698)
-截图: 18_doctor_added.png (2560x1698)
+截图: 17_doctor_dialog.png (2560x1600)
+截图: 18_doctor_added.png (2560x1600)
 步骤 15: ⑮ 科室管理：存在归属医生时禁止删除
-截图: 19_departments_page.png (2560x1698)
-截图: 20_dept_delete_block.png (2560x1698)
+截图: 19_departments_page.png (2560x1600)
+截图: 20_dept_delete_block.png (2560x1600)
 步骤 16: ⑯ 操作日志：登录与增删改查全部落库
-截图: 21_logs_page.png (2560x1698)
+截图: 21_logs_page.png (2560x1600)
 步骤 17: ⑰ 数据查询：QSqlQuery 执行只读 SQL
-截图: 22_sql_result.png (2560x1698)
+截图: 22_sql_result.png (2560x1600)
 步骤 18: ⑱ 数据查询：拒绝非 SELECT 语句，保护数据
-截图: 23_sql_rejected.png (2560x1698)
+截图: 23_sql_rejected.png (2560x1600)
 步骤 19: ⑲ 关于本系统：开发者学号、姓名与数据库概况
-截图: 24_about_page.png (2560x1698)
+截图: 24_about_page.png (2560x1600)
 步骤 20: ⑳ 退出登录：返回登录页，会话结束
-截图: 25_login_after_logout.png (2560x1698)
+截图: 25_login_after_logout.png (2560x1600)
 [退出前] 患者=12 医生=7 日志=10
-完成，共 329 帧
+完成，共 431 帧

@@ -99,6 +99,29 @@ QPixmap grabRect(const QRect &rect)
     return g_window->screen()->grabWindow(0, rect.x(), rect.y(), rect.width(), rect.height());
 }
 
+// 直接渲染控件本身，不依赖屏幕上是否被其他窗口遮挡：
+// 主窗口 grab 一次，若有模态对话框（提示框、输入框）则叠加到中央。
+QPixmap renderApp()
+{
+    QPixmap pixmap = g_window->grab();
+    if (pixmap.isNull())
+        return pixmap;
+
+    QWidget *modal = QApplication::activeModalWidget();
+    if (modal && modal != g_window && modal->isVisible()) {
+        const QPixmap dialog = modal->grab();
+        if (!dialog.isNull()) {
+            QPainter painter(&pixmap);
+            painter.fillRect(pixmap.rect(), QColor(0, 0, 0, 70));
+            const QPoint topLeft((pixmap.width() - dialog.width()) / 2,
+                                 (pixmap.height() - dialog.height()) / 2);
+            painter.drawPixmap(topLeft, dialog);
+            painter.end();
+        }
+    }
+    return pixmap;
+}
+
 void processUi(int ms = 120)
 {
     QCoreApplication::processEvents(QEventLoop::AllEvents, ms);
@@ -109,7 +132,7 @@ void processUi(int ms = 120)
 void shoot(const QString &name)
 {
     processUi(280);
-    const QPixmap pixmap = grabRect(appFrameRect());
+    const QPixmap pixmap = renderApp();
     const QString path = QDir(g_shotDir).filePath(name);
     if (pixmap.isNull() || !pixmap.save(path)) {
         logLine(QStringLiteral("截图失败: %1").arg(path));
@@ -122,22 +145,29 @@ void captureFrame()
 {
     if (g_frameDir.isEmpty())
         return;
-    QPixmap pixmap = grabRect(appFrameRect());
+    QPixmap pixmap = renderApp();
     if (pixmap.isNull())
         return;
 
+    // 高分屏下 grab 到的 pixmap 带 devicePixelRatio=2，绘制前统一成像素坐标，
+    // 否则字幕条会画到画面之外。
+    const qreal dpr = pixmap.devicePixelRatio();
+    pixmap.setDevicePixelRatio(1.0);
+
     QPainter painter(&pixmap);
-    const int barHeight = 56;
+    const int barHeight = int(56 * dpr);
     painter.fillRect(QRect(0, pixmap.height() - barHeight, pixmap.width(), barHeight),
                      QColor(15, 27, 42, 232));
     painter.setPen(QColor(120, 180, 250));
-    painter.fillRect(QRect(0, pixmap.height() - barHeight, 6, barHeight), QColor(64, 156, 255));
+    painter.fillRect(QRect(0, pixmap.height() - barHeight, int(6 * dpr), barHeight),
+                     QColor(64, 156, 255));
     painter.setPen(Qt::white);
     QFont font(QStringLiteral("Microsoft YaHei UI"));
-    font.setPointSize(13);
+    font.setPixelSize(int(26 * dpr));
     font.setBold(true);
     painter.setFont(font);
-    painter.drawText(QRect(24, pixmap.height() - barHeight, pixmap.width() - 48, barHeight),
+    painter.drawText(QRect(int(24 * dpr), pixmap.height() - barHeight,
+                           pixmap.width() - int(48 * dpr), barHeight),
                      Qt::AlignVCenter | Qt::AlignLeft, g_caption);
     painter.end();
 
@@ -603,7 +633,10 @@ int main(int argc, char *argv[])
 
     MainWindow window;
     g_window = &window;
-    window.move(40, 40);
+    // 录屏/截图期间保持窗口在最前，避免其他编辑器窗口抢焦点导致截到别人的界面
+    window.setWindowFlag(Qt::WindowStaysOnTopHint, true);
+    window.resize(1280, 800);
+    window.move(0, 0);
     window.show();
     processUi(600);
 
