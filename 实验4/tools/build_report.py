@@ -132,36 +132,61 @@ def add_heading(cell, text, level=1):
 
 
 def add_code(cell, code):
-    paragraph = cell.add_paragraph()
-    fmt = paragraph.paragraph_format
-    fmt.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    fmt.line_spacing = 1.0
-    fmt.space_before = Pt(4)
-    fmt.space_after = Pt(8)
-    fmt.left_indent = Cm(0.4)
-    fmt.right_indent = Cm(0.2)
-    fmt.keep_together = True
-    fmt.widow_control = True
+    """代码块放在单格嵌套表格里：行不跨页，整块代码不会被切到两页。"""
+    wrapper = cell.add_table(rows=1, cols=1)
+    wrapper.autofit = False
 
-    ppr = paragraph._p.get_or_add_pPr()
-    borders = OxmlElement("w:pBdr")
-    for edge in ("top", "left", "bottom", "right"):
+    tr_pr = wrapper.rows[0]._tr.get_or_add_trPr()
+    cant_split = OxmlElement("w:cantSplit")
+    cant_split.set(qn("w:val"), "true")
+    tr_pr.append(cant_split)
+
+    tbl_pr = wrapper._tbl.tblPr
+    borders = OxmlElement("w:tblBorders")
+    for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
         element = OxmlElement(f"w:{edge}")
         element.set(qn("w:val"), "single")
         element.set(qn("w:sz"), "4")
-        element.set(qn("w:space"), "3")
+        element.set(qn("w:space"), "0")
         element.set(qn("w:color"), "D8E0EA")
         borders.append(element)
-    ppr.insert_element_before(borders, *_PPR_AFTER_PBDR)
+    tbl_pr.insert_element_before(borders, "w:shd", "w:tblLayout", "w:tblCellMar", "w:tblLook")
 
+    width = Inches(6.9)
+    wrapper.columns[0].width = width
+    code_cell = wrapper.rows[0].cells[0]
+    code_cell.width = width
+
+    tc_pr = code_cell._tc.get_or_add_tcPr()
     shading = OxmlElement("w:shd")
     shading.set(qn("w:val"), "clear")
     shading.set(qn("w:color"), "auto")
     shading.set(qn("w:fill"), "F6F8FA")
-    ppr.insert_element_before(shading, *_PPR_AFTER_SHD)
+    tc_pr.append(shading)
+    margins = OxmlElement("w:tcMar")
+    for edge, value in (("top", "70"), ("left", "110"), ("bottom", "70"), ("right", "110")):
+        element = OxmlElement(f"w:{edge}")
+        element.set(qn("w:w"), value)
+        element.set(qn("w:type"), "dxa")
+        margins.append(element)
+    tc_pr.append(margins)
+
+    paragraph = code_cell.paragraphs[0]
+    fmt = paragraph.paragraph_format
+    fmt.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    fmt.line_spacing = 1.0
+    fmt.space_before = Pt(0)
+    fmt.space_after = Pt(0)
 
     run = paragraph.add_run(code)
     _set_run_font(run, CODE_FONT, CODE_SIZE, color=RGBColor(0x1B, 0x27, 0x33), east_asia="宋体")
+
+    spacer = cell.add_paragraph()
+    spacer.paragraph_format.space_before = Pt(0)
+    spacer.paragraph_format.space_after = Pt(0)
+    spacer.paragraph_format.line_spacing = 1.0
+    spacer_run = spacer.add_run("")
+    _set_run_font(spacer_run, BODY_FONT, 6)
     return paragraph
 
 
@@ -204,14 +229,6 @@ def add_table(cell, headers, rows, widths_in, caption=None, font_size=9.0):
     table.autofit = False
 
     tbl_pr = table._tbl.tblPr
-    layout = OxmlElement("w:tblLayout")
-    layout.set(qn("w:type"), "fixed")
-    tbl_pr.append(layout)
-    total = OxmlElement("w:tblW")
-    total.set(qn("w:type"), "dxa")
-    total.set(qn("w:w"), str(int(sum(widths_in) * 1440)))
-    tbl_pr.append(total)
-
     header_row = table.rows[0]._tr.get_or_add_trPr()
     repeat = OxmlElement("w:tblHeader")
     repeat.set(qn("w:val"), "true")
@@ -320,9 +337,12 @@ def build(prepared):
 
     # 学期改为本学期
     for paragraph in document.paragraphs[:6]:
-        if "2024年秋季" in paragraph.text:
-            for run in paragraph.runs:
-                run.text = run.text.replace("2024年秋季", "2026年秋季")
+        if "2024" in paragraph.text:
+            text = paragraph.text.replace("2024年秋季", "2026年秋季")
+            for extra in paragraph.runs[1:]:
+                extra.text = ""
+            if paragraph.runs:
+                paragraph.runs[0].text = text
 
     body_cell = table.rows[4].cells[0]
 
