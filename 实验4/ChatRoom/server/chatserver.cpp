@@ -201,8 +201,9 @@ void ChatServer::handleClosed(int id, const QString &reason)
     if (worker)
         worker->deleteLater();
 
-    const QString how = graceful ? QStringLiteral("正常退出")
-                                 : QStringLiteral("异常断开：%1").arg(reason);
+    const QString how = (m_server == nullptr) ? QStringLiteral("服务器停止，连接关闭")
+                          : graceful ? QStringLiteral("正常退出")
+                                     : QStringLiteral("异常断开：%1").arg(reason);
     log(QStringLiteral("#%1 连接结束（%2）").arg(id).arg(how));
 
     if (!name.isEmpty()) {

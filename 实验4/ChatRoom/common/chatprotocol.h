@@ -35,6 +35,15 @@ inline QByteArray encode(const QJsonObject &object)
     return frame;
 }
 
+/// 从 4 个字节里读出大端长度
+inline quint32 readLength(const char *bytes)
+{
+    quint32 length = 0;
+    for (int i = 0; i < 4; ++i)
+        length = (length << 8) | static_cast<quint32>(static_cast<unsigned char>(bytes[i]));
+    return length;
+}
+
 /// 粘包/半包处理器：喂入原始字节，吐出完整的 JSON 对象
 class FrameReader
 {
@@ -44,10 +53,7 @@ public:
         m_buffer.append(data);
 
         while (m_buffer.size() >= 4) {
-            const quint32 length = (static_cast<quint32>(static_cast<unsigned char>(m_buffer[0])) << 24)
-                                   | (static_cast<quint32>(static_cast<unsigned char>(m_buffer[1])) << 16)
-                                   | (static_cast<quint32>(static_cast<unsigned char>(m_buffer[2])) << 8)
-                                   | static_cast<quint32>(static_cast<unsigned char>(m_buffer[3]));
+            const quint32 length = readLength(m_buffer.constData());
             if (length == 0 || length > static_cast<quint32>(kMaxFrameSize)) {
                 if (error)
                     *error = QStringLiteral("报文长度非法：%1").arg(length);

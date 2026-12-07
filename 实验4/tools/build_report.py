@@ -32,6 +32,15 @@ CODE_FONT = "Consolas"
 BODY_SIZE = 12
 CODE_SIZE = 9
 
+# 代码块第一行（注释）作为定位标记；FORCE_BREAK 里的块会在前面强制分页，
+# 避免一段代码被分页切成两半（Word 的 keepLines / cantSplit 在表格行里不生效）。
+FORCE_BREAK = set()
+BLOCK_INFO = {}
+
+# 图片与图题如果被分到两页会很难看，这里同样记录图题位置，必要时整块挪到下一页
+FORCE_FIGURE_BREAK = set()
+FIGURE_INFO = {}
+
 
 # ---------------------------------------------------------------------------
 # 截图准备
@@ -133,6 +142,25 @@ def add_heading(cell, text, level=1):
 
 def add_code(cell, code):
     """代码块放在单格嵌套表格里：行不跨页，整块代码不会被切到两页。"""
+    lines = [line for line in code.splitlines() if line.strip()]
+    key = lines[0].replace(" ", "").replace("\t", "")[:40]
+    # 用块尾一行有辨识度的代码判断代码块是否被分页切开（纯 "}" 不具辨识度，往前找）
+    tail = ""
+    for line in reversed(lines):
+        candidate = line.strip().replace(" ", "")
+        if len(candidate) > 6:
+            tail = candidate[:32]
+            break
+    BLOCK_INFO[key] = (len(lines), tail)
+
+    if key in FORCE_BREAK:
+        breaker = cell.add_paragraph()
+        breaker.paragraph_format.page_break_before = True
+        breaker.paragraph_format.space_before = Pt(0)
+        breaker.paragraph_format.space_after = Pt(0)
+        breaker.paragraph_format.line_spacing = 1.0
+        _set_run_font(breaker.add_run(""), BODY_FONT, 1)
+
     wrapper = cell.add_table(rows=1, cols=1)
     wrapper.autofit = False
 
@@ -191,6 +219,16 @@ def add_code(cell, code):
 
 
 def add_figure(cell, image_path, caption, width_in=6.4):
+    key = caption.replace(" ", "")[:10]
+    FIGURE_INFO[key] = True
+    if key in FORCE_FIGURE_BREAK:
+        breaker = cell.add_paragraph()
+        breaker.paragraph_format.page_break_before = True
+        breaker.paragraph_format.space_before = Pt(0)
+        breaker.paragraph_format.space_after = Pt(0)
+        breaker.paragraph_format.line_spacing = 1.0
+        _set_run_font(breaker.add_run(""), BODY_FONT, 1)
+
     paragraph = cell.add_paragraph()
     fmt = paragraph.paragraph_format
     fmt.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -290,6 +328,11 @@ def code_snippet(relative_path, start_marker, end_marker, comment=None, max_line
     if end - start > max_lines:
         raise RuntimeError(
             f"{relative_path} 代码片段过长（{end - start + 1} 行），检查结束标记：{end_marker}")
+
+    # 9pt 等宽字体下超过 92 个字符就会折行，折行后代码块很难看，这里提前拦下来
+    for offset, line in enumerate(lines[start:end + 1], start=start + 1):
+        if len(line.expandtabs(4)) > 92:
+            raise RuntimeError(f"{relative_path}:{offset} 这一行过长（{len(line)} 字符），先拆行再生成报告")
 
     snippet_lines = [line.replace("\t", "    ") for line in lines[start:end + 1]]
 
@@ -392,7 +435,7 @@ def build(prepared):
     figures = [0]
     tables = [0]
 
-    def fig(shot, caption, width=6.0):
+    def fig(shot, caption, width=5.6):
         figures[0] += 1
         add_figure(body_cell, prepared[shot], f"图 4-{figures[0]}  {caption}", width)
 
@@ -626,7 +669,7 @@ def build(prepared):
     # =====================================================================
     add_heading(body_cell, "十、测试结果", 1)
     add_body(body_cell,
-             "测试视频“实验4测试视频.mp4”随报告一起提交，时长约 45 秒。视频把服务器与 3 个客户端拼成 2×2 画面，"
+             "测试视频“实验4测试视频.mp4”随报告一起提交，时长约 1 分 14 秒。视频把服务器与 3 个客户端拼成 2×2 画面，"
              "一次连续演示：启动服务器 → 张三、李四、王五依次登录 → 张三广播 → 李四私聊张三 → "
              "王五主动退出 → 李四异常断开 → 停止服务器 → 连接失败，每一步都有字幕说明，"
              "能同时看到服务器日志与各客户端列表的变化。")
@@ -709,6 +752,61 @@ def build(prepared):
     return OUTPUT, figures[0], tables[0]
 
 
+def export_pdf(docx_path, pdf_path):
+    """用 Word 把 docx 转成 PDF，顺便拿到页数。"""
+    import win32com.client
+
+    word = win32com.client.DispatchEx("Word.Application")
+    word.Visible = False
+    document = word.Documents.Open(docx_path, ReadOnly=True)
+    try:
+        document.SaveAs2(pdf_path, 17)
+        pages = document.ComputeStatistics(2)
+    finally:
+        document.Close(0)
+        word.Quit()
+    return pages
+
+
+def locate_blocks(pdf_path):
+    """找出每个代码块第一行落在第几页、页内什么高度，判断它是否会被分页切开。"""
+    import pymupdf
+
+    document = pymupdf.open(pdf_path)
+    found = {}
+    tails = {}
+    keys = list(BLOCK_INFO) + list(FIGURE_INFO)
+    for number, page in enumerate(document):
+        height = page.rect.height
+        for block in page.get_text("dict")["blocks"]:
+            for line in block.get("lines", []):
+                text = "".join(span["text"] for span in line["spans"]).replace(" ", "")
+                for key in keys:
+                    if key in text and key not in found:
+                        found[key] = (number, line["bbox"][1], height)
+                    elif key in BLOCK_INFO and key in found:
+                        tail = BLOCK_INFO[key][1]
+                        if tail and tail in text:
+                            tails[key] = number
+    document.close()
+
+    force_code = set()
+    force_figure = set()
+    for key, (_page, y, height) in found.items():
+        if key in BLOCK_INFO:
+            lines = BLOCK_INFO[key][0]
+            # 首尾不在同一页 = 代码块被切开，整块挪到下一页
+            if key in tails and tails[key] != _page:
+                force_code.add(key)
+            elif lines >= 10 and y > height * 0.74:
+                force_code.add(key)
+        else:
+            # 图题跑到页首，说明图还留在上一页，整块图挪到这一页
+            if y < height * 0.2:
+                force_figure.add(key)
+    return force_code, force_figure, found
+
+
 def verify(path):
     document = Document(path)
     body_cell = document.tables[0].rows[4].cells[0]
@@ -723,6 +821,21 @@ def verify(path):
 
 if __name__ == "__main__":
     prepared = prepare_images()
-    output, figure_count, table_count = build(prepared)
-    print(f"插图 {figure_count} 张，表格 {table_count} 张")
+    pdf_path = os.path.join(LAB, "_preview.pdf")
+    output = OUTPUT
+    for attempt in range(1, 5):
+        BLOCK_INFO.clear()
+        FIGURE_INFO.clear()
+        output, figure_count, table_count = build(prepared)
+        pages = export_pdf(output, pdf_path)
+        code_breaks, figure_breaks, found = locate_blocks(pdf_path)
+        new_code = code_breaks - FORCE_BREAK
+        new_figure = figure_breaks - FORCE_FIGURE_BREAK
+        print(f"第 {attempt} 轮：{pages} 页，插图 {figure_count} 张，表格 {table_count} 张，"
+              f"定位 {len(found)}/{len(BLOCK_INFO) + len(FIGURE_INFO)} 处，"
+              f"新增代码分页 {len(new_code)} 处、图分页 {len(new_figure)} 处")
+        if not new_code and not new_figure:
+            break
+        FORCE_BREAK.update(new_code)
+        FORCE_FIGURE_BREAK.update(new_figure)
     verify(output)

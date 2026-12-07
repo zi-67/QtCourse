@@ -58,7 +58,8 @@ bool ClientWorker::stopRequested() const
 
 /// 读一次套接字并把完整的 JSON 报文通过信号交给主线程。
 /// 返回 false 表示这条连接应当结束（解析失败）。
-bool ClientWorker::pumpIncoming(QTcpSocket &socket, chat::FrameReader &reader, QString *reason)
+bool ClientWorker::pumpIncoming(QTcpSocket &socket, chat::FrameReader &reader,
+                                QString *reason)
 {
     if (!socket.waitForReadyRead(kPollIntervalMs))
         return true;
@@ -108,7 +109,7 @@ void ClientWorker::run()
 
     while (true) {
         if (stopRequested()) {
-            reason = QStringLiteral("客户端主动退出");
+            reason = QStringLiteral("收到退出请求");
             break;
         }
         if (socket.state() != QAbstractSocket::ConnectedState) {

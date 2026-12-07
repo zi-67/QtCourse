@@ -382,8 +382,8 @@ void ClientWindow::updateUsers(const QStringList &users)
     m_users = users;
     m_userList->clear();
     for (const QString &name : users) {
-        auto *item = new QListWidgetItem(name == m_nickname ? name + QStringLiteral(" *") : name,
-                                         m_userList);
+        const QString shown = (name == m_nickname) ? name + QStringLiteral(" *") : name;
+        auto *item = new QListWidgetItem(shown, m_userList);
         item->setData(Qt::UserRole, name);
         if (name == m_nickname)
             item->setForeground(QColor(QStringLiteral("#1a3f66")));
