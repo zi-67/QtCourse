@@ -1,0 +1,18 @@
+# 编译产物
+ChatRoom/build/
+ChatRoom/tools/shots/build/
+*.o
+*.exe
+Makefile
+Makefile.*
+.qmake.stash
+*.pro.user
+
+# 运行与制作过程中的临时文件
+_frames/
+_ref/
+报告插图/
+_preview.pdf
+_prev_*.png
+_sheet_*.png
+__pycache__/
